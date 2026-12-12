@@ -504,6 +504,20 @@ export const Cow: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0,
           { x: 1.18, y: 0.86, ry: 0.26, rz: 0.1 },
         ]}
       />
+      {/* detail badan sapi: bahu, pinggul, rusuk, lipatan leher */}
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <Ball position={[0.62, 1.02, side * 0.42]} scale={[0.3, 0.42, 0.14]} map={hide} />
+          <Ball position={[-0.78, 1.06, side * 0.42]} scale={[0.28, 0.4, 0.14]} map={hide} />
+          <Ball position={[-0.92, 1.42, side * 0.3]} scale={[0.14, 0.1, 0.1]} map={hide} />
+        </group>
+      ))}
+      {[0.86, 1.0, 1.14].map((x, i) => (
+        <mesh key={i} position={[x, 1.14 + i * 0.07, 0]} rotation={[0, Math.PI / 2, -0.45]} scale={[1, 1.08, 1]}>
+          <torusGeometry args={[0.34 - i * 0.025, 0.016, 6, 26]} />
+          <meshStandardMaterial color={male ? '#6d4a2c' : '#d8cdb8'} roughness={0.95} />
+        </mesh>
+      ))}
       {/* kepala loft menyempit ke moncong */}
       <group position={[1.42, 1.48, 0]} scale={headScale}>
         <Loft
@@ -559,6 +573,11 @@ export const Cow: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0,
             )}
           </group>
         ))}
+        <mesh position={[0.56, -0.3, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <torusGeometry args={[0.13, 0.014, 6, 20, Math.PI]} />
+          <meshStandardMaterial color="#8a4a44" roughness={0.6} />
+        </mesh>
+        <Ball position={[0.44, -0.34, 0]} scale={[0.14, 0.09, 0.15]} color="#df9a92" roughness={0.65} />
         {/* jambul dahi berbulu */}
         {[-0.13, -0.04, 0.05, 0.14].map((z, i) => (
           <Ball
@@ -1026,7 +1045,7 @@ const Wing: React.FC<{
   colors: [string, string, string];
   length?: number;
 }> = ({ position, side, colors, length = 1 }) => (
-  <group position={position} rotation={[side * 0.14, 0, 0.18]} scale={length}>
+  <group position={position} rotation={[side * 0.14, 0, 0.44]} scale={length}>
     {[0, 1, 2].map((row) =>
       [0, 1, 2, 3, 4].map((col) => (
         <Feather
@@ -1065,18 +1084,18 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
       <Loft
         map={feathers}
         sections={[
-          { x: -0.62, y: 0.72, ry: 0.2, rz: 0.19 },
-          { x: -0.42, y: 0.64, ry: 0.42, rz: 0.37 },
-          { x: -0.05, y: 0.58, ry: 0.48, rz: 0.42 },
-          { x: 0.3, y: 0.66, ry: 0.44, rz: 0.38 },
-          { x: 0.56, y: 0.82, ry: 0.34, rz: 0.3 },
-          { x: 0.7, y: 0.98, ry: 0.22, rz: 0.2 },
+          { x: -0.58, y: 0.82, ry: 0.2, rz: 0.19 },
+          { x: -0.4, y: 0.7, ry: 0.42, rz: 0.37 },
+          { x: -0.04, y: 0.64, ry: 0.49, rz: 0.42 },
+          { x: 0.28, y: 0.74, ry: 0.45, rz: 0.39 },
+          { x: 0.5, y: 0.94, ry: 0.36, rz: 0.31 },
+          { x: 0.62, y: 1.12, ry: 0.23, rz: 0.21 },
         ]}
       />
       {[-1, 1].map((side) => (
         <Wing
           key={side}
-          position={[-0.05, 0.74, side * 0.4]}
+          position={[-0.02, 0.8, side * 0.4]}
           side={side}
           colors={young ? ['#f7d154', '#eebd3a', '#d9a91f'] : male ? ['#d96f32', '#b5502a', '#7a2f1d'] : ['#dbab72', '#c98d54', '#a06a38']}
           length={young ? 0.72 : 1}
@@ -1084,7 +1103,7 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
       ))}
       {/* ekor */}
       {male ? (
-        <group position={[-0.58, 0.88, 0]}>
+        <group position={[-0.54, 0.96, 0]}>
           {[-0.42, -0.26, -0.1, 0.06, 0.22, 0.38].map((a, i) => (
             <Feather
               key={i}
@@ -1107,7 +1126,7 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
           ))}
         </group>
       ) : (
-        <group position={[-0.58, 0.84, 0]}>
+        <group position={[-0.54, 0.92, 0]}>
           {[-0.34, -0.17, 0, 0.17, 0.34].map((a, i) => (
             <Feather
               key={i}
@@ -1127,7 +1146,7 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
           return (
             <Feather
               key={i}
-              position={[0.58 + Math.cos(a) * 0.06, 0.94, Math.sin(a) * 0.24]}
+              position={[0.54 + Math.cos(a) * 0.06, 1.08, Math.sin(a) * 0.24]}
               rotation={[Math.sin(a) * 0.55, 0, 2.75]}
               length={0.52}
               width={0.12}
@@ -1135,7 +1154,7 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
             />
           );
         })}
-      <group position={[0.76, 1.16, 0]} scale={headScale}>
+      <group position={[0.7, 1.38, 0]} scale={headScale}>
         <Loft
           map={feathers}
           sections={[
@@ -1174,16 +1193,19 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
             />
           ))}
       </group>
-      <BirdLeg x={0.14} z={0.18} topY={0.36} color="#e8a13a" />
-      <BirdLeg x={0.14} z={-0.18} topY={0.36} color="#e8a13a" />
+      {[-1, 1].map((side) => (
+        <Ball key={side} position={[0.06, 0.42, side * 0.2]} scale={[0.2, 0.26, 0.15]} map={feathers} />
+      ))}
+      <BirdLeg x={0.08} z={0.18} topY={0.4} color="#e8a13a" />
+      <BirdLeg x={0.08} z={-0.18} topY={0.4} color="#e8a13a" />
       {male &&
         [-1, 1].map((side) => (
           <Tube
             key={side}
             points={[
-              [0.08, 0.16, side * 0.18],
-              [-0.06, 0.12, side * 0.18],
-              [-0.16, 0.16, side * 0.18],
+              [0.02, 0.18, side * 0.18],
+              [-0.12, 0.14, side * 0.18],
+              [-0.22, 0.18, side * 0.18],
             ]}
             radiusStart={0.03}
             radiusEnd={0.008}
@@ -1216,19 +1238,19 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
       <Loft
         map={feathers}
         sections={[
-          { x: -0.78, y: 0.6, ry: 0.18, rz: 0.18 },
-          { x: -0.55, y: 0.54, ry: 0.38, rz: 0.38 },
-          { x: -0.1, y: 0.5, ry: 0.44, rz: 0.43 },
-          { x: 0.34, y: 0.56, ry: 0.42, rz: 0.4 },
-          { x: 0.62, y: 0.68, ry: 0.33, rz: 0.32 },
-          { x: 0.78, y: 0.82, ry: 0.22, rz: 0.21 },
+          { x: -0.66, y: 0.72, ry: 0.18, rz: 0.18 },
+          { x: -0.46, y: 0.62, ry: 0.39, rz: 0.38 },
+          { x: -0.08, y: 0.58, ry: 0.46, rz: 0.43 },
+          { x: 0.28, y: 0.68, ry: 0.44, rz: 0.4 },
+          { x: 0.52, y: 0.86, ry: 0.36, rz: 0.32 },
+          { x: 0.64, y: 1.02, ry: 0.23, rz: 0.21 },
         ]}
       />
-      {male && <Ball position={[0.48, 0.62, 0]} scale={[0.3, 0.36, 0.36]} color="#7a3b2e" roughness={0.88} />}
+      {male && <Ball position={[0.44, 0.72, 0]} scale={[0.3, 0.36, 0.36]} color="#7a3b2e" roughness={0.88} />}
       {[-1, 1].map((side) => (
         <Wing
           key={side}
-          position={[-0.14, 0.64, side * 0.42]}
+          position={[-0.12, 0.72, side * 0.42]}
           side={side}
           colors={
             young
@@ -1240,7 +1262,7 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
           length={young ? 0.7 : 1.02}
         />
       ))}
-      <group position={[-0.74, 0.66, 0]}>
+      <group position={[-0.62, 0.78, 0]}>
         {[-0.24, 0, 0.24].map((a, i) => (
           <Feather
             key={i}
@@ -1255,10 +1277,10 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
       {male && (
         <Tube
           points={[
-            [-0.86, 0.74, 0],
-            [-1.0, 0.9, 0],
-            [-0.9, 1.0, 0],
-            [-0.78, 0.94, 0],
+            [-0.76, 0.8, 0],
+            [-0.9, 0.96, 0],
+            [-0.8, 1.06, 0],
+            [-0.68, 1.0, 0],
           ]}
           radiusStart={0.032}
           radiusEnd={0.018}
@@ -1267,9 +1289,9 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
       )}
       <Tube
         points={[
-          [0.62, 0.72, 0],
-          [0.82, 0.94, 0],
-          [0.94, 1.06, 0],
+          [0.58, 0.82, 0],
+          [0.78, 1.1, 0],
+          [0.88, 1.3, 0],
         ]}
         radiusStart={0.19}
         radiusEnd={0.16}
@@ -1277,12 +1299,12 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
         map={male ? undefined : feathers}
       />
       {male && (
-        <mesh position={[0.78, 0.9, 0]} rotation={[0, 0, -0.62]} castShadow>
+        <mesh position={[0.74, 1.06, 0]} rotation={[0, 0, -0.5]} castShadow>
           <torusGeometry args={[0.175, 0.04, 9, 22]} />
           <meshStandardMaterial color="#ffffff" roughness={0.82} />
         </mesh>
       )}
-      <group position={[1.0, 1.12, 0]} scale={headScale}>
+      <group position={[0.94, 1.38, 0]} scale={headScale}>
         <Loft
           color={male ? '#1f7a4d' : young ? '#f7d154' : '#a97c50'}
           map={male ? undefined : feathers}
@@ -1292,7 +1314,7 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
             { x: 0.22, y: -0.02, ry: 0.19, rz: 0.17 },
           ]}
         />
-        <Ball position={[-0.02, 0.02, 0]} scale={[0.24, 0.24, 0.22]} color={male ? '#1f7a4d' : young ? '#f7d154' : '#a97c50'} map={male ? undefined : feathers} />
+        <Ball position={[-0.02, 0.02, 0]} scale={[0.26, 0.27, 0.24]} color={male ? '#1f7a4d' : young ? '#f7d154' : '#a97c50'} map={male ? undefined : feathers} />
         {/* paruh pipih lebar bergerigi halus */}
         <Loft
           color={young ? '#e8a13a' : male ? '#f2c230' : '#d98a3a'}
@@ -1322,8 +1344,11 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
           </group>
         ))}
       </group>
-      <BirdLeg x={0.08} z={0.2} topY={0.28} color="#e07b2a" webbed />
-      <BirdLeg x={0.08} z={-0.2} topY={0.28} color="#e07b2a" webbed />
+      {[-1, 1].map((side) => (
+        <Ball key={side} position={[0.04, 0.34, side * 0.22]} scale={[0.2, 0.22, 0.15]} map={feathers} />
+      ))}
+      <BirdLeg x={0.05} z={0.2} topY={0.3} color="#e07b2a" webbed />
+      <BirdLeg x={0.05} z={-0.2} topY={0.3} color="#e07b2a" webbed />
     </group>
   );
 };
@@ -1339,30 +1364,30 @@ export const Goose: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 
     [young],
   );
   const headScale = young ? 1.32 : 1;
-  const neckTop = male ? 1.72 : 1.58;
+  const neckTop = male ? 1.88 : 1.74;
   return (
     <group position={position} scale={scale * variantScale(variant)} rotation={[0, rotationY, 0]}>
       <Loft
         map={feathers}
         sections={[
-          { x: -0.84, y: 0.68, ry: 0.2, rz: 0.2 },
-          { x: -0.6, y: 0.6, ry: 0.42, rz: 0.42 },
-          { x: -0.12, y: 0.56, ry: 0.48, rz: 0.47 },
-          { x: 0.36, y: 0.62, ry: 0.46, rz: 0.44 },
-          { x: 0.66, y: 0.74, ry: 0.36, rz: 0.35 },
-          { x: 0.82, y: 0.88, ry: 0.24, rz: 0.23 },
+          { x: -0.82, y: 0.76, ry: 0.2, rz: 0.2 },
+          { x: -0.58, y: 0.66, ry: 0.42, rz: 0.42 },
+          { x: -0.12, y: 0.62, ry: 0.49, rz: 0.47 },
+          { x: 0.34, y: 0.72, ry: 0.47, rz: 0.44 },
+          { x: 0.62, y: 0.88, ry: 0.37, rz: 0.35 },
+          { x: 0.76, y: 1.04, ry: 0.24, rz: 0.23 },
         ]}
       />
       {[-1, 1].map((side) => (
         <Wing
           key={side}
-          position={[-0.16, 0.72, side * 0.46]}
+          position={[-0.14, 0.8, side * 0.46]}
           side={side}
           colors={young ? ['#e8d98a', '#d9c46a', '#bfa94e'] : ['#f6f3ec', '#e9e2d2', '#cfc4ae']}
           length={young ? 0.7 : 1.08}
         />
       ))}
-      <group position={[-0.8, 0.74, 0]}>
+      <group position={[-0.78, 0.82, 0]}>
         {[-0.24, 0, 0.24].map((a, i) => (
           <Feather
             key={i}
@@ -1377,10 +1402,10 @@ export const Goose: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 
       {/* leher panjang melengkung S, tabung meruncing */}
       <Tube
         points={[
-          [0.66, 0.82, 0],
-          [0.92, 1.14, 0],
-          [0.88, neckTop - 0.28, 0],
-          [1.0, neckTop, 0],
+          [0.62, 0.94, 0],
+          [0.9, 1.28, 0],
+          [0.86, neckTop - 0.3, 0],
+          [0.98, neckTop, 0],
         ]}
         radiusStart={0.19}
         radiusEnd={0.115}
@@ -1395,7 +1420,7 @@ export const Goose: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 
             { x: 0.24, y: -0.02, ry: 0.17, rz: 0.16 },
           ]}
         />
-        <Ball position={[0, 0.02, 0]} scale={[0.25, 0.23, 0.21]} map={feathers} />
+        <Ball position={[0, 0.03, 0]} scale={[0.27, 0.26, 0.23]} map={feathers} />
         <Loft
           color="#e07b2a"
           roughness={0.52}
@@ -1423,8 +1448,11 @@ export const Goose: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 
         {male && <Ball position={[0.18, 0.18, 0]} scale={[0.12, 0.13, 0.11]} color="#e07b2a" roughness={0.52} />}
         {!male && !young && <Ball position={[0.18, 0.14, 0]} scale={[0.075, 0.075, 0.075]} color="#e07b2a" roughness={0.52} />}
       </group>
-      <BirdLeg x={0.1} z={0.22} topY={0.32} color="#e07b2a" webbed />
-      <BirdLeg x={0.1} z={-0.22} topY={0.32} color="#e07b2a" webbed />
+      {[-1, 1].map((side) => (
+        <Ball key={side} position={[0.06, 0.38, side * 0.24]} scale={[0.21, 0.24, 0.16]} map={feathers} />
+      ))}
+      <BirdLeg x={0.07} z={0.22} topY={0.34} color="#e07b2a" webbed />
+      <BirdLeg x={0.07} z={-0.22} topY={0.34} color="#e07b2a" webbed />
     </group>
   );
 };
@@ -1450,18 +1478,18 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
       <Loft
         map={feathers}
         sections={[
-          { x: -0.64, y: 0.62, ry: 0.18, rz: 0.18 },
-          { x: -0.44, y: 0.56, ry: 0.4, rz: 0.36 },
-          { x: -0.05, y: 0.52, ry: 0.47, rz: 0.41 },
-          { x: 0.32, y: 0.62, ry: 0.44, rz: 0.38 },
-          { x: 0.58, y: 0.8, ry: 0.34, rz: 0.3 },
-          { x: 0.72, y: 0.96, ry: 0.22, rz: 0.2 },
+          { x: -0.6, y: 0.56, ry: 0.18, rz: 0.18 },
+          { x: -0.42, y: 0.54, ry: 0.4, rz: 0.36 },
+          { x: -0.06, y: 0.58, ry: 0.48, rz: 0.42 },
+          { x: 0.28, y: 0.74, ry: 0.46, rz: 0.39 },
+          { x: 0.52, y: 0.96, ry: 0.36, rz: 0.31 },
+          { x: 0.64, y: 1.12, ry: 0.23, rz: 0.21 },
         ]}
       />
       {[-1, 1].map((side) => (
         <Wing
           key={side}
-          position={[-0.1, 0.66, side * 0.39]}
+          position={[-0.08, 0.74, side * 0.39]}
           side={side}
           colors={
             young
@@ -1474,7 +1502,7 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
         />
       ))}
       {/* ekor kipas berbulu satuan bergaris ujung */}
-      <group position={[-0.62, 0.62, 0]}>
+      <group position={[-0.58, 0.56, 0]}>
         {[-0.36, -0.22, -0.08, 0.06, 0.2, 0.34].map((a, i) => (
           <Feather
             key={i}
@@ -1489,9 +1517,9 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
       {/* leher mengkilap */}
       <Tube
         points={[
-          [0.48, 0.76, 0],
-          [0.66, 1.0, 0],
-          [0.76, 1.12, 0],
+          [0.44, 0.9, 0],
+          [0.62, 1.16, 0],
+          [0.72, 1.3, 0],
         ]}
         radiusStart={male ? 0.21 : 0.18}
         radiusEnd={0.15}
@@ -1499,12 +1527,12 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
         roughness={male ? 0.32 : 0.85}
       />
       {male && (
-        <mesh position={[0.64, 0.98, 0]} rotation={[0, 0, -0.62]} castShadow>
+        <mesh position={[0.6, 1.14, 0]} rotation={[0, 0, -0.55]} castShadow>
           <torusGeometry args={[0.175, 0.05, 9, 22]} />
           <meshStandardMaterial color="#6d3b8a" roughness={0.28} metalness={0.4} />
         </mesh>
       )}
-      <group position={[0.82, 1.18, 0]} scale={headScale}>
+      <group position={[0.78, 1.38, 0]} scale={headScale}>
         <Loft
           color={male ? '#4a5a75' : young ? '#b8b0a4' : '#8d99ae'}
           map={male ? undefined : feathers}
@@ -1514,19 +1542,23 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
             { x: 0.2, y: -0.01, ry: 0.16, rz: 0.15 },
           ]}
         />
+        <Ball position={[0, 0.02, 0]} scale={[0.22, 0.22, 0.2]} color={male ? '#4a5a75' : young ? '#b8b0a4' : '#8d99ae'} map={male ? undefined : feathers} />
         <Beak position={[0.26, -0.03, 0]} size={young ? 0.08 : 0.095} color="#4a4038" />
         <Ball position={[0.19, 0.06, 0]} scale={[0.075, 0.06, 0.075]} color="#f0ebe2" roughness={0.72} />
         {[-1, 1].map((side) => (
           <Eye
             key={side}
             position={[0.1, 0.08, side * 0.16]}
-            size={young ? 0.052 : 0.046}
+            size={young ? 0.046 : 0.04}
             ring={young ? undefined : '#d96f32'}
           />
         ))}
       </group>
-      <BirdLeg x={0.12} z={0.16} topY={0.3} color="#c23b4e" />
-      <BirdLeg x={0.12} z={-0.16} topY={0.3} color="#c23b4e" />
+      {[-1, 1].map((side) => (
+        <Ball key={side} position={[0.05, 0.36, side * 0.18]} scale={[0.18, 0.24, 0.14]} map={feathers} />
+      ))}
+      <BirdLeg x={0.07} z={0.16} topY={0.32} color="#c23b4e" />
+      <BirdLeg x={0.07} z={-0.16} topY={0.32} color="#c23b4e" />
     </group>
   );
 };
