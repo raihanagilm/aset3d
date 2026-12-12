@@ -1136,10 +1136,10 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
     [male, young],
   );
   const dark = young ? '#eebd3a' : male ? '#7a2f1d' : '#a06a38';
-  const headScale = young ? 1.38 : 1;
+  const headScale = young ? 1.45 : 1.18;
   return (
     <group position={position} scale={scale * variantScale(variant)} rotation={[0, rotationY, 0]}>
-      <BirdBody position={[0, 0.78, 0]} rotationZ={0.34} length={1.4} height={0.47} width={0.44} map={feathers} />
+      <BirdBody position={[0, 0.78, 0]} rotationZ={0.34} length={1.16} height={0.54} width={0.44} map={feathers} />
       {[-1, 1].map((side) => (
         <Wing
           key={side}
@@ -1202,7 +1202,7 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
             />
           );
         })}
-      <group position={[0.7, 1.38, 0]} scale={headScale}>
+      <group position={[0.64, 1.3, 0]} scale={headScale}>
         <Loft
           map={feathers}
           sections={[
@@ -1282,7 +1282,7 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
   const headScale = young ? 1.38 : 1;
   return (
     <group position={position} scale={scale * variantScale(variant)} rotation={[0, rotationY, 0]}>
-      <BirdBody position={[-0.02, 0.66, 0]} rotationZ={0.24} length={1.5} height={0.44} width={0.45} map={feathers} />
+      <BirdBody position={[-0.02, 0.66, 0]} rotationZ={0.24} length={1.28} height={0.51} width={0.45} map={feathers} />
       {male && <Ball position={[0.44, 0.72, 0]} scale={[0.26, 0.32, 0.3]} color="#7a3b2e" roughness={0.88} />}
       {[-1, 1].map((side) => (
         <Wing
@@ -1341,7 +1341,7 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
           <meshStandardMaterial color="#ffffff" roughness={0.82} />
         </mesh>
       )}
-      <group position={[0.94, 1.38, 0]} scale={headScale}>
+      <group position={[0.88, 1.3, 0]} scale={headScale * 1.12}>
         <Loft
           color={male ? '#1f7a4d' : young ? '#f7d154' : '#a97c50'}
           map={male ? undefined : feathers}
@@ -1404,7 +1404,7 @@ export const Goose: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 
   const neckTop = male ? 1.88 : 1.74;
   return (
     <group position={position} scale={scale * variantScale(variant)} rotation={[0, rotationY, 0]}>
-      <BirdBody position={[-0.05, 0.72, 0]} rotationZ={0.26} length={1.6} height={0.47} width={0.48} map={feathers} />
+      <BirdBody position={[-0.05, 0.72, 0]} rotationZ={0.26} length={1.38} height={0.53} width={0.48} map={feathers} />
       {[-1, 1].map((side) => (
         <Wing
           key={side}
@@ -1502,7 +1502,7 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
   const headScale = young ? 1.32 : 1;
   return (
     <group position={position} scale={scale * variantScale(variant)} rotation={[0, rotationY, 0]}>
-      <BirdBody position={[0, 0.72, 0]} rotationZ={0.44} length={1.34} height={0.46} width={0.44} map={feathers} />
+      <BirdBody position={[0, 0.72, 0]} rotationZ={0.44} length={1.12} height={0.53} width={0.44} map={feathers} />
       {[-1, 1].map((side) => (
         <Wing
           key={side}
@@ -1549,7 +1549,7 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
           <meshStandardMaterial color="#6d3b8a" roughness={0.28} metalness={0.4} />
         </mesh>
       )}
-      <group position={[0.78, 1.38, 0]} scale={headScale}>
+      <group position={[0.72, 1.3, 0]} scale={headScale * 1.1}>
         <Loft
           color={male ? '#5d6b82' : young ? '#b8b0a4' : '#8d99ae'}
           map={male ? undefined : feathers}
