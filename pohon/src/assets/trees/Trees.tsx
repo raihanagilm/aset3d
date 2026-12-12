@@ -399,141 +399,358 @@ export const MangoTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY 
 };
 
 /* ------------------------------------------------------------------ */
-/* 3. Kelapa — batang melengkung beruas, pelepah melengkung, buah di mahkota */
+/* Daun satuan instanced untuk Kelapa, Pisang, dan Bambu               */
+/* ------------------------------------------------------------------ */
+interface LeafInstance {
+  pos: V3;
+  scale: V3;
+  quaternion: THREE.Quaternion;
+  color: THREE.Color;
+}
+
+function leafInstance(
+  pos: V3,
+  tipDirection: V3,
+  roll: number,
+  width: number,
+  length: number,
+  color: string,
+  lightness = 0,
+): LeafInstance {
+  const tip = new THREE.Vector3(...tipDirection).normalize();
+  const quaternion = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    tip,
+  );
+  quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(tip, roll));
+  return {
+    pos,
+    scale: [width, length, 1],
+    quaternion,
+    color: new THREE.Color(color).offsetHSL(0, 0.03, lightness),
+  };
+}
+
+const LeafInstances: React.FC<{ leaves: LeafInstance[] }> = ({ leaves }) => {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const geometry = useMemo(() => leafGeometry(), []);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    leaves.forEach((leaf, i) => {
+      dummy.position.set(...leaf.pos);
+      dummy.quaternion.copy(leaf.quaternion);
+      dummy.scale.set(...leaf.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, leaf.color);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [leaves]);
+  return (
+    <instancedMesh
+      ref={ref}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      args={[geometry, undefined as any, leaves.length]}
+      castShadow
+      receiveShadow
+    >
+      <meshStandardMaterial roughness={0.82} side={THREE.DoubleSide} />
+    </instancedMesh>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 3. Kelapa — batang melengkung beruas, pelepah berlapis menyirip rapat */
 /* ------------------------------------------------------------------ */
 export const CoconutTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY = 0, showFruit = false }) => {
   const bark = useBark('#8a7355', '#5d4a33', '#b39a72');
-  const fronds = Array.from({ length: 9 }, (_, i) => (i / 9) * Math.PI * 2);
+  const crown: V3 = [0.52, 3.78, 0];
+
+  const fronds = useMemo(() => {
+    const layers = [
+      { count: 4, lift: 0.62, droop: 0.55, length: 2.05, offset: 0.2 },
+      { count: 5, lift: 0.34, droop: 0.95, length: 2.3, offset: 0.75 },
+      { count: 4, lift: 0.05, droop: 1.35, length: 2.15, offset: 0.45 },
+    ];
+    const out: Array<{ points: V3[]; angle: number; length: number }> = [];
+    layers.forEach((layer) => {
+      for (let i = 0; i < layer.count; i++) {
+        const angle = (i / layer.count) * Math.PI * 2 + layer.offset;
+        const dir: V3 = [Math.cos(angle), 0, Math.sin(angle)];
+        const points: V3[] = [];
+        for (let s = 0; s <= 4; s++) {
+          const t = s / 4;
+          points.push([
+            crown[0] + dir[0] * layer.length * t,
+            crown[1] + layer.lift * Math.sin(t * Math.PI * 0.72) - layer.droop * t * t,
+            crown[2] + dir[2] * layer.length * t,
+          ]);
+        }
+        out.push({ points, angle, length: layer.length });
+      }
+    });
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const leaflets = useMemo(() => {
+    const out: LeafInstance[] = [];
+    fronds.forEach((frond, fi) => {
+      const dir: V3 = [Math.cos(frond.angle), 0, Math.sin(frond.angle)];
+      const side: V3 = [-Math.sin(frond.angle), 0, Math.cos(frond.angle)];
+      for (let k = 2; k <= 15; k++) {
+        const t = k / 15;
+        // titik di kurva pelepah (interpolasi antar titik tulang pelepah)
+        const seg = Math.min(3, Math.floor(t * 4));
+        const local = t * 4 - seg;
+        const a = frond.points[seg];
+        const b = frond.points[seg + 1];
+        const base: V3 = [
+          a[0] + (b[0] - a[0]) * local,
+          a[1] + (b[1] - a[1]) * local,
+          a[2] + (b[2] - a[2]) * local,
+        ];
+        [-1, 1].forEach((s) => {
+          const len = 0.62 * (1 - t * 0.38);
+          out.push(
+            leafInstance(
+              [
+                base[0] + side[0] * s * len * 0.32,
+                base[1] - 0.04 - t * 0.08,
+                base[2] + side[2] * s * len * 0.32,
+              ],
+              [
+                dir[0] * 0.62 + side[0] * s * 0.95,
+                -0.32 - t * 0.42,
+                dir[2] * 0.62 + side[2] * s * 0.95,
+              ],
+              s * 0.5,
+              0.15,
+              len,
+              (k + fi) % 3 === 0 ? '#2f9e44' : (k + fi) % 3 === 1 ? '#37b24d' : '#40c057',
+              ((k % 4) - 1.5) * 0.016,
+            ),
+          );
+        });
+      }
+      // ujung pelepah
+      const tipPoint = frond.points[4];
+      out.push(
+        leafInstance(
+          tipPoint,
+          [dir[0], -0.75, dir[2]],
+          0,
+          0.14,
+          0.5,
+          '#40c057',
+        ),
+      );
+    });
+    // daun tombak tegak di tengah mahkota
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.1 + 0.5;
+      out.push(
+        leafInstance(
+          [crown[0] + Math.cos(a) * 0.16, crown[1] + 0.42, crown[2] + Math.sin(a) * 0.16],
+          [Math.cos(a) * 0.42, 1, Math.sin(a) * 0.42],
+          a,
+          0.3,
+          0.95,
+          '#69db7c',
+          0.03,
+        ),
+      );
+    }
+    return out;
+  }, [fronds]);
+
   return (
     <group position={position} scale={scale} rotation={[0, rotationY, 0]}>
-      {/* batang melengkung dari segmen-segmen */}
-      {Array.from({ length: 7 }, (_, i) => {
-        const t0 = i / 7;
-        const t1 = (i + 1) / 7;
+      {/* pangkal melebar */}
+      <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.2, 0.34, 0.34, 12]} />
+        <meshStandardMaterial map={bark} roughness={0.95} />
+      </mesh>
+      {/* batang melengkung beruas */}
+      {Array.from({ length: 8 }, (_, i) => {
+        const t0 = i / 8;
+        const t1 = (i + 1) / 8;
         const bend = (t: number) => Math.sin(t * 1.25) * 0.55;
         return (
-          <Branch
-            key={i}
-            from={[bend(t0), t0 * 3.7, 0]}
-            to={[bend(t1), t1 * 3.7, 0]}
-            radiusFrom={0.19 - t0 * 0.07}
-            radiusTo={0.19 - t1 * 0.07}
-            map={bark}
-          />
+          <group key={i}>
+            <Branch
+              from={[bend(t0), t0 * 3.7, 0]}
+              to={[bend(t1), t1 * 3.7, 0]}
+              radiusFrom={0.2 - t0 * 0.075}
+              radiusTo={0.2 - t1 * 0.075}
+              map={bark}
+            />
+            <mesh position={[bend(t1), t1 * 3.7, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.195 - t1 * 0.075, 0.022, 7, 16]} />
+              <meshStandardMaterial color="#6d5940" roughness={0.95} />
+            </mesh>
+          </group>
         );
       })}
-      <group position={[0.52, 3.78, 0]}>
-        {showFruit &&
-          [
-            [-0.2, -0.24, 0.14],
-            [0.16, -0.28, 0.1],
-            [0, -0.34, -0.16],
-            [-0.08, -0.18, -0.2],
-            [0.24, -0.16, -0.08],
-          ].map((p, i) => (
-            <mesh key={i} position={p as V3} castShadow>
-              <sphereGeometry args={[0.17, 14, 12]} />
-              <meshStandardMaterial color={i % 2 ? '#6a994e' : '#588157'} roughness={0.7} />
-            </mesh>
+      {/* tulang pelepah */}
+      {fronds.map((frond, fi) => (
+        <group key={fi}>
+          {frond.points.slice(0, 4).map((point, s) => (
+            <Branch
+              key={s}
+              from={point}
+              to={frond.points[s + 1]}
+              radiusFrom={0.045 - s * 0.009}
+              radiusTo={0.036 - s * 0.009}
+              color="#5c8a3a"
+            />
           ))}
-        {fronds.map((a, i) => (
-          <group key={i} rotation={[0, a, 0]}>
-            {[0, 1, 2].map((s) => (
-              <mesh
-                key={s}
-                position={[0.64 + s * 0.62, 0.34 - s * s * 0.17, 0]}
-                rotation={[0, 0, -0.28 - s * 0.34]}
-                scale={[1.8, 0.13, 0.34 - s * 0.06]}
-                castShadow
-              >
-                <sphereGeometry args={[0.42, 14, 10]} />
-                <meshStandardMaterial color={s === 0 ? '#2f9e44' : s === 1 ? '#37b24d' : '#40c057'} roughness={0.8} />
-              </mesh>
-            ))}
-            {/* anak daun menyirip */}
-            {Array.from({ length: 10 }, (_, k) =>
-              [-1, 1].map((side) => (
-                <mesh
-                  key={`${k}-${side}`}
-                  position={[0.36 + k * 0.24, 0.46 - k * k * 0.02, side * 0.26]}
-                  rotation={[side * 0.5, side * 0.75, -0.35 - k * 0.09]}
-                  scale={[1.45, 0.05, 0.13]}
-                  castShadow
-                >
-                  <sphereGeometry args={[0.3, 10, 7]} />
-                  <meshStandardMaterial color={k % 2 ? '#37b24d' : '#2f9e44'} roughness={0.82} />
-                </mesh>
-              )),
-            )}
-          </group>
+        </group>
+      ))}
+      <LeafInstances leaves={leaflets} />
+      {showFruit &&
+        [
+          [-0.2, -0.24, 0.14],
+          [0.16, -0.28, 0.1],
+          [0, -0.34, -0.16],
+          [-0.08, -0.18, -0.2],
+          [0.24, -0.16, -0.08],
+        ].map((p, i) => (
+          <mesh
+            key={i}
+            position={[crown[0] + p[0], crown[1] + p[1], crown[2] + p[2]]}
+            castShadow
+          >
+            <sphereGeometry args={[0.17, 14, 12]} />
+            <meshStandardMaterial color={i % 2 ? '#6a994e' : '#588157'} roughness={0.7} />
+          </mesh>
         ))}
-        <mesh position={[0, 0.28, 0]} castShadow>
-          <coneGeometry args={[0.2, 0.55, 10]} />
-          <meshStandardMaterial color="#69db7c" roughness={0.8} />
-        </mesh>
-      </group>
     </group>
   );
 };
 
 /* ------------------------------------------------------------------ */
-/* 4. Pisang — batang semu hijau berlapis, daun lebar, tandan + jantung ungu */
+/* 4. Pisang — daun lebar melengkung berurat, batang pelepah berlapis   */
 /* ------------------------------------------------------------------ */
+let bananaLeafCache: THREE.BufferGeometry | null = null;
+function bananaLeafGeometry(): THREE.BufferGeometry {
+  if (bananaLeafCache) return bananaLeafCache;
+  const geo = new THREE.PlaneGeometry(2.3, 0.98, 18, 5);
+  geo.rotateX(-Math.PI / 2); // x = panjang daun, z = lebar daun, y = tinggi
+  geo.translate(1.15, 0, 0);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const t = x / 2.3;
+    let z = pos.getZ(i);
+    // lebar menyempit di pangkal dan ujung
+    const widthProfile = Math.sin(Math.min(1, 0.16 + t * 0.92) * Math.PI) ** 0.55;
+    z *= Math.max(0.12, widthProfile);
+    // melengkung naik lalu menjuntai, lipatan V, tepi bergelombang
+    const y =
+      Math.sin(t * Math.PI * 0.82) * 0.92 -
+      t * t * 0.86 -
+      Math.abs(z) * 0.3 +
+      Math.sin(x * 6.5) * 0.03 * (Math.abs(z) / 0.49);
+    pos.setZ(i, z);
+    pos.setY(i, y);
+  }
+  geo.computeVertexNormals();
+  bananaLeafCache = geo;
+  return geo;
+}
+
+const BananaLeaf: React.FC<{ angle: number; pitch: number; roll: number; color: string; length?: number }> = ({
+  angle,
+  pitch,
+  roll,
+  color,
+  length = 1,
+}) => {
+  const geometry = useMemo(() => bananaLeafGeometry(), []);
+  const veinY = (x: number) => {
+    const t = x / 2.3;
+    return Math.sin(t * Math.PI * 0.82) * 0.92 - t * t * 0.86 + 0.012;
+  };
+  return (
+    <group rotation={[0, angle, 0]}>
+      <group rotation={[roll, 0, pitch]} scale={[length, length, length]}>
+        <mesh geometry={geometry} castShadow receiveShadow>
+          <meshStandardMaterial color={color} roughness={0.76} side={THREE.DoubleSide} />
+        </mesh>
+        {/* tulang daun tengah mengikuti lengkung daun */}
+        {[0, 0.6, 1.2, 1.8].map((x, i) => (
+          <Branch
+            key={i}
+            from={[x, veinY(x), 0]}
+            to={[x + 0.62, veinY(x + 0.62), 0]}
+            radiusFrom={0.035 - i * 0.007}
+            radiusTo={0.028 - i * 0.007}
+            color="#8fce4e"
+          />
+        ))}
+        {/* urat menyamping */}
+        {[0.45, 0.85, 1.25, 1.65, 2.05].map((x, i) =>
+          [-1, 1].map((side) => (
+            <Branch
+              key={`${i}-${side}`}
+              from={[x, veinY(x), 0]}
+              to={[x + 0.24, veinY(x + 0.24) - 0.1, side * 0.38]}
+              radiusFrom={0.011}
+              radiusTo={0.006}
+              color="#a8d95e"
+            />
+          )),
+        )}
+      </group>
+    </group>
+  );
+};
+
 export const BananaTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY = 0, showFruit = false }) => {
-  const leaves = Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2 + 0.3);
+  const leaves: Array<{ angle: number; pitch: number; roll: number; color: string; length: number }> = [
+    { angle: 0.2, pitch: 1.02, roll: 0.08, color: '#55bb3a', length: 1.02 },
+    { angle: 1.15, pitch: 0.72, roll: -0.12, color: '#43aa2f', length: 1.08 },
+    { angle: 2.05, pitch: 1.18, roll: 0.05, color: '#69c24a', length: 0.94 },
+    { angle: 2.95, pitch: 0.6, roll: 0.14, color: '#4db335', length: 1.1 },
+    { angle: 3.9, pitch: 0.94, roll: -0.08, color: '#55bb3a', length: 1.0 },
+    { angle: 4.8, pitch: 0.8, roll: 0.1, color: '#43aa2f', length: 1.06 },
+    { angle: 5.65, pitch: 1.3, roll: -0.04, color: '#74cc52', length: 0.88 },
+  ];
   return (
     <group position={position} scale={scale} rotation={[0, rotationY, 0]}>
-      <mesh position={[0, 0.85, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.2, 0.32, 1.7, 12]} />
-        <meshStandardMaterial color="#74a12e" roughness={0.85} />
+      {/* bonggol dan batang semu dari pelepah berlapis */}
+      <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.34, 0.46, 0.42, 12]} />
+        <meshStandardMaterial color="#6d9a35" roughness={0.9} />
       </mesh>
-      {[0.35, 0.8, 1.25].map((y, i) => (
-        <mesh key={i} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.3 - i * 0.035, 0.035, 8, 18]} />
-          <meshStandardMaterial color="#5c8a24" roughness={0.9} />
-        </mesh>
-      ))}
-      <group position={[0, 1.78, 0]}>
-        {leaves.map((a, i) => (
-          <group key={i} rotation={[0, a, 0]}>
-            <mesh
-              position={[0.98, 0.42 - (i % 3) * 0.1, 0]}
-              rotation={[0, 0, -0.42 - (i % 3) * 0.16]}
-              scale={[1.9, 0.1, 0.62]}
-              castShadow
-            >
-              <sphereGeometry args={[0.55, 16, 10]} />
-              <meshStandardMaterial color={i % 2 ? '#43aa2f' : '#55bb3a'} roughness={0.78} />
-            </mesh>
-            <mesh
-              position={[0.92, 0.5 - (i % 3) * 0.1, 0]}
-              rotation={[0, 0, -0.38 - (i % 3) * 0.16]}
-              scale={[1.65, 0.08, 0.48]}
-              castShadow
-            >
-              <sphereGeometry args={[0.55, 16, 10]} />
-              <meshStandardMaterial color={i % 2 ? '#55bb3a' : '#69c24a'} roughness={0.78} />
-            </mesh>
-            <Branch from={[0, 0, 0]} to={[0.72, 0.34 - (i % 3) * 0.08, 0]} radiusFrom={0.045} radiusTo={0.025} color="#8fce4e" />
-            {/* urat daun */}
-            {[0.55, 0.85, 1.15, 1.45].map((vx, vi) =>
-              [-1, 1].map((side) => (
-                <Branch
-                  key={`${vi}-${side}`}
-                  from={[vx, 0.3 - vi * 0.11 - (i % 3) * 0.07, 0]}
-                  to={[vx + 0.2, 0.24 - vi * 0.11 - (i % 3) * 0.07, side * 0.3]}
-                  radiusFrom={0.021}
-                  radiusTo={0.012}
-                  color="#a8d95e"
-                />
-              )),
-            )}
-          </group>
+      {[0, 1, 2, 3, 4].map((i) => {
+        const a = i * 1.26;
+        return (
+          <mesh
+            key={i}
+            position={[Math.cos(a) * 0.06, 1.05, Math.sin(a) * 0.06]}
+            rotation={[Math.sin(a) * 0.07, 0, -Math.cos(a) * 0.07]}
+            castShadow
+            receiveShadow
+          >
+            <cylinderGeometry args={[0.13 - i * 0.008, 0.21 - i * 0.01, 1.95, 11]} />
+            <meshStandardMaterial
+              color={['#7fae35', '#8fbc42', '#74a12e', '#9cc653', '#86b83e'][i]}
+              roughness={0.85}
+            />
+          </mesh>
+        );
+      })}
+      {/* daun tegak muda di tengah */}
+      <group position={[0, 2.02, 0]}>
+        <BananaLeaf angle={0.7} pitch={1.28} roll={0} color="#7ed957" length={0.72} />
+        {leaves.map((leaf, i) => (
+          <BananaLeaf key={i} {...leaf} />
         ))}
-        <mesh position={[0, 0.42, 0]} rotation={[0, 0, 0.12]} scale={[0.26, 1.02, 0.26]} castShadow>
-          <sphereGeometry args={[0.5, 14, 10]} />
-          <meshStandardMaterial color="#69c24a" roughness={0.78} />
-        </mesh>
       </group>
       {showFruit && (
         <group position={[0.42, 1.62, 0.3]}>
@@ -563,86 +780,138 @@ export const BananaTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY
         </group>
       )}
       {/* anakan di kaki pohon */}
-      <group position={[-0.55, 0, 0.35]} scale={0.42}>
-        <mesh position={[0, 0.7, 0]} castShadow>
-          <cylinderGeometry args={[0.16, 0.26, 1.4, 10]} />
-          <meshStandardMaterial color="#7fae35" roughness={0.85} />
+      <group position={[-0.74, 0, 0.46]} scale={0.56}>
+        <mesh position={[0, 0.62, 0]} castShadow>
+          <cylinderGeometry args={[0.17, 0.28, 1.25, 10]} />
+          <meshStandardMaterial color="#86b83e" roughness={0.85} />
         </mesh>
-        {[0, 1, 2, 3].map((i) => (
-          <mesh
-            key={i}
-            position={[Math.cos(i * 1.7) * 0.62, 1.72, Math.sin(i * 1.7) * 0.62]}
-            rotation={[Math.sin(i * 1.7) * 0.7, -i * 1.7, -Math.cos(i * 1.7) * 0.7]}
-            scale={[1.7, 0.1, 0.55]}
-            castShadow
-          >
-            <sphereGeometry args={[0.5, 14, 10]} />
-            <meshStandardMaterial color="#55bb3a" roughness={0.78} />
-          </mesh>
-        ))}
+        <group position={[0, 1.28, 0]}>
+          <BananaLeaf angle={0.4} pitch={0.95} roll={0.06} color="#69c24a" length={0.95} />
+          <BananaLeaf angle={2.2} pitch={0.7} roll={-0.1} color="#55bb3a" length={1.02} />
+          <BananaLeaf angle={4.1} pitch={0.88} roll={0.04} color="#74cc52" length={0.9} />
+          <BananaLeaf angle={5.5} pitch={1.2} roll={0} color="#7ed957" length={0.7} />
+        </group>
       </group>
     </group>
   );
 };
 
 /* ------------------------------------------------------------------ */
-/* 5. Rumpun Bambu — batang beruas hijau-kuning, daun tipis menjuntai */
+/* 5. Rumpun Bambu — batang rapat beruas, cabang berdaun menjuntai      */
 /* ------------------------------------------------------------------ */
 export const BambooTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY = 0 }) => {
-  const culms: Array<{ x: number; z: number; h: number; lean: number; c: string }> = [
-    { x: 0, z: 0, h: 4.5, lean: 0.03, c: '#5da244' },
-    { x: -0.48, z: 0.2, h: 4.05, lean: -0.07, c: '#6cb04c' },
-    { x: 0.5, z: 0.16, h: 4.25, lean: 0.08, c: '#4f9440' },
-    { x: -0.3, z: -0.34, h: 3.65, lean: -0.04, c: '#7ab648' },
-    { x: 0.36, z: -0.36, h: 3.85, lean: 0.05, c: '#8fbc4a' },
-    { x: 0.02, z: 0.5, h: 3.35, lean: 0.1, c: '#a8c256' },
-    { x: -0.68, z: -0.1, h: 3.1, lean: -0.11, c: '#5da244' },
-  ];
+  const culms = useMemo(
+    () =>
+      [
+        { x: 0, z: 0, h: 4.6, lean: 0.02, r: 0.1, c: '#5da244' },
+        { x: -0.42, z: 0.2, h: 4.2, lean: -0.08, r: 0.09, c: '#6cb04c' },
+        { x: 0.44, z: 0.16, h: 4.4, lean: 0.09, r: 0.095, c: '#4f9440' },
+        { x: -0.28, z: -0.36, h: 3.9, lean: -0.05, r: 0.085, c: '#7ab648' },
+        { x: 0.34, z: -0.38, h: 4.05, lean: 0.06, r: 0.088, c: '#8fbc4a' },
+        { x: 0.02, z: 0.52, h: 3.55, lean: 0.11, r: 0.08, c: '#a8c256' },
+        { x: -0.66, z: -0.12, h: 3.4, lean: -0.13, r: 0.078, c: '#5da244' },
+        { x: 0.68, z: -0.08, h: 3.65, lean: 0.14, r: 0.08, c: '#69b455' },
+        { x: -0.14, z: 0.34, h: 4.35, lean: -0.03, r: 0.09, c: '#64a848' },
+        { x: 0.18, z: -0.2, h: 4.5, lean: 0.04, r: 0.092, c: '#57a047' },
+        { x: -0.52, z: 0.44, h: 3.15, lean: -0.1, r: 0.072, c: '#7ab648' },
+      ] as const,
+    [],
+  );
+
+  const leaves = useMemo(() => {
+    const out: LeafInstance[] = [];
+    culms.forEach((culm, ci) => {
+      const topX = culm.x + Math.sin(culm.lean) * culm.h;
+      [0.52, 0.66, 0.8, 0.92, 1].forEach((t, level) => {
+        const y = culm.h * t;
+        const cx = culm.x + Math.sin(culm.lean) * y;
+        const count = level === 4 ? 9 : 13;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2 + ci * 0.9 + level * 0.7;
+          const reach = 0.34 + ((i * 29 + level * 11) % 10) / 26;
+          out.push(
+            leafInstance(
+              [
+                cx + Math.cos(a) * reach,
+                y + 0.08 - ((i * 17) % 10) / 42,
+                culm.z + Math.sin(a) * reach,
+              ],
+              [Math.cos(a) * 0.9, -0.55 - level * 0.08, Math.sin(a) * 0.9],
+              a,
+              0.13,
+              0.52 + ((i * 23) % 10) / 55,
+              (i + level) % 3 === 0 ? '#4e9a47' : (i + level) % 3 === 1 ? '#5da854' : '#74bd5e',
+              ((i % 4) - 1.5) * 0.018,
+            ),
+          );
+        }
+      });
+      // pucuk daun tegak
+      out.push(
+        leafInstance(
+          [topX, culm.h + 0.16, culm.z],
+          [culm.lean * 2, 1, 0],
+          ci,
+          0.16,
+          0.55,
+          '#84c96a',
+          0.03,
+        ),
+      );
+    });
+    return out;
+  }, [culms]);
+
   return (
     <group position={position} scale={scale} rotation={[0, rotationY, 0]}>
       {culms.map((culm, ci) => (
         <group key={ci} position={[culm.x, 0, culm.z]} rotation={[0, 0, -culm.lean]}>
           <mesh position={[0, culm.h / 2, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.055, 0.085, culm.h, 10]} />
-            <meshStandardMaterial color={culm.c} roughness={0.62} />
+            <cylinderGeometry args={[culm.r * 0.72, culm.r, culm.h, 11]} />
+            <meshStandardMaterial color={culm.c} roughness={0.58} />
           </mesh>
-          {Array.from({ length: Math.floor(culm.h / 0.62) }, (_, i) => (
-            <mesh key={i} position={[0, 0.62 * (i + 1), 0]} rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[0.078 - i * 0.004, 0.018, 7, 14]} />
-              <meshStandardMaterial color="#d9e6a3" roughness={0.75} />
+          {Array.from({ length: Math.floor(culm.h / 0.56) }, (_, i) => (
+            <mesh key={i} position={[0, 0.56 * (i + 1), 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[culm.r * (1 - (i + 1) * 0.035), 0.02, 7, 15]} />
+              <meshStandardMaterial color="#e3edaa" roughness={0.72} />
             </mesh>
           ))}
-          {/* daun tipis di ruas atas */}
-          {[0.5, 0.64, 0.78, 0.92].map((t, li) => (
-            <group key={li} position={[0, culm.h * t, 0]}>
-              {Array.from({ length: 9 }, (_, i) => {
-                const a = (i / 9) * Math.PI * 2 + ci * 0.8 + li;
-                return (
-                  <mesh
-                    key={i}
-                    position={[Math.cos(a) * 0.48, 0.12 - li * 0.05, Math.sin(a) * 0.48]}
-                    rotation={[Math.sin(a) * 0.85, -a, -Math.cos(a) * 0.85]}
-                    scale={[1.65, 0.05, 0.15]}
-                    castShadow
-                  >
-                    <sphereGeometry args={[0.34, 12, 8]} />
-                    <meshStandardMaterial color={li >= 2 ? '#69b455' : '#4e9a47'} roughness={0.8} />
-                  </mesh>
-                );
-              })}
-            </group>
+          {/* cabang kecil di ruas atas */}
+          {[0.66, 0.8, 0.92].map((t, bi) => {
+            const a = ci * 1.3 + bi * 2.2;
+            return (
+              <Branch
+                key={bi}
+                from={[0, culm.h * t, 0]}
+                to={[Math.cos(a) * 0.42, culm.h * t + 0.16, Math.sin(a) * 0.42]}
+                radiusFrom={0.026}
+                radiusTo={0.012}
+                color="#6d9a44"
+              />
+            );
+          })}
+        </group>
+      ))}
+      <LeafInstances leaves={leaves} />
+      {/* rebung muda berlapis seludang */}
+      {[
+        { x: 0.86, z: 0.5, h: 0.72, r: 0.17 },
+        { x: -0.92, z: 0.46, h: 0.52, r: 0.14 },
+        { x: 0.3, z: 0.78, h: 0.42, r: 0.12 },
+      ].map((shoot, i) => (
+        <group key={i} position={[shoot.x, 0, shoot.z]}>
+          <mesh position={[0, shoot.h / 2, 0]} castShadow>
+            <coneGeometry args={[shoot.r, shoot.h, 11]} />
+            <meshStandardMaterial color="#b5cc6b" roughness={0.8} />
+          </mesh>
+          {[0.3, 0.55, 0.78].map((t, ri) => (
+            <mesh key={ri} position={[0, shoot.h * t, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[shoot.r * (1 - t * 0.72), 0.018, 7, 14]} />
+              <meshStandardMaterial color="#8a6a42" roughness={0.85} />
+            </mesh>
           ))}
         </group>
       ))}
-      {/* rebung muda */}
-      <mesh position={[0.78, 0.32, 0.48]} castShadow>
-        <coneGeometry args={[0.16, 0.64, 10]} />
-        <meshStandardMaterial color="#b5cc6b" roughness={0.8} />
-      </mesh>
-      <mesh position={[-0.84, 0.22, 0.46]} castShadow>
-        <coneGeometry args={[0.12, 0.44, 10]} />
-        <meshStandardMaterial color="#9dbf5a" roughness={0.8} />
-      </mesh>
     </group>
   );
 };
@@ -920,9 +1189,9 @@ export const FlamboyantTree: React.FC<TreeProps> = ({ position, scale = 1, rotat
 export const TREE_CATALOG = [
   { id: 'rambutan', name: 'Rambutan Raksasa', note: 'Batang besar, kanopi lebar berdaun detail', Component: RambutanTree, scale: 0.78 },
   { id: 'mangga', name: 'Mangga', note: 'Kanopi oval sangat lebar, daun berlapis detail', Component: MangoTree, scale: 0.82 },
-  { id: 'kelapa', name: 'Kelapa', note: 'Pelepah menyirip detail, batang melengkung', Component: CoconutTree, scale: 0.84 },
-  { id: 'pisang', name: 'Pisang', note: 'Daun lebar berurat, menyebar rapi, ada anakan', Component: BananaTree, scale: 1.05 },
-  { id: 'bambu', name: 'Rumpun Bambu', note: 'Batang beruas, daun tipis berlapis, ada rebung', Component: BambooTree, scale: 0.8 },
+  { id: 'kelapa', name: 'Kelapa', note: 'Pelepah berlapis menyirip rapat, batang beruas', Component: CoconutTree, scale: 0.8 },
+  { id: 'pisang', name: 'Pisang', note: 'Daun lebar melengkung berurat, ada anakan', Component: BananaTree, scale: 0.92 },
+  { id: 'bambu', name: 'Rumpun Bambu', note: 'Rumpun rapat beruas, daun menjuntai, ada rebung', Component: BambooTree, scale: 0.8 },
   { id: 'ketapang', name: 'Ketapang', note: 'Daun payung bertingkat, tepi berumpun detail', Component: KetapangTree, scale: 0.8 },
   { id: 'pinus', name: 'Pinus', note: 'Tajuk kerucut lebar, jarum berlapis rapat', Component: PineTree, scale: 0.74 },
   { id: 'beringin', name: 'Beringin', note: 'Akar gantung, kanopi sangat lebar berdaun detail', Component: BanyanTree, scale: 0.72 },
