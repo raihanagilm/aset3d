@@ -1,0 +1,37 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Optimistic AI VF", system-ui, -apple-system, sans-serif;
+  background: linear-gradient(180deg, #eef9ec 0%, #dff2e4 45%, #cdeccb 100%);
+  color: #17351f;
+}
+main { max-width: 1080px; margin: 0 auto; padding: 22px 14px 36px; }
+header { text-align: center; margin-bottom: 18px; }
+.kicker {
+  margin: 0 0 6px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase; color: #2e7d46;
+}
+h1 { margin: 0; font-size: clamp(28px, 6vw, 44px); line-height: 1.08; }
+.sub { margin: 10px auto 0; max-width: 560px; font-size: 15px; line-height: 1.5; color: #3c5a43; }
+.grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+}
+@media (min-width: 820px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.card {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(46, 125, 70, 0.18);
+  border-radius: 22px; overflow: hidden;
+  box-shadow: 0 10px 28px rgba(23, 53, 31, 0.1);
+}
+.stage { position: relative; height: 300px; touch-action: pan-y; }
+.stage canvas { touch-action: pan-y !important; }
+.number {
+  position: absolute; top: 10px; left: 10px;
+  width: 28px; height: 28px; border-radius: 999px;
+  display: grid; place-items: center;
+  background: #2e7d46; color: #fff; font-size: 14px; font-weight: 800;
+  pointer-events: none;
+}
+.label { padding: 12px 14px 15px; }
+.label h2 { margin: 0; font-size: 19px; }
+.label p { margin: 5px 0 0; font-size: 13.5px; line-height: 1.45; color: #46624d; }
