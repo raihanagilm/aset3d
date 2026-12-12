@@ -1050,10 +1050,10 @@ const Wing: React.FC<{
       [0, 1, 2, 3, 4].map((col) => (
         <Feather
           key={`${row}-${col}`}
-          position={[0.26 - col * 0.16, -row * 0.1, side * (row * 0.018 + col * 0.005)]}
+          position={[0.2 - col * 0.13, -row * 0.085, side * (row * 0.018 + col * 0.005)]}
           rotation={[side * 0.08, 0, 1.92 + col * 0.05 + row * 0.04]}
-          length={0.4 + row * 0.09}
-          width={0.36}
+          length={0.38 + row * 0.08}
+          width={0.26}
           color={colors[row]}
           shaft={false}
         />
@@ -1098,7 +1098,7 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
           position={[-0.02, 0.8, side * 0.4]}
           side={side}
           colors={young ? ['#f7d154', '#eebd3a', '#d9a91f'] : male ? ['#d96f32', '#b5502a', '#7a2f1d'] : ['#dbab72', '#c98d54', '#a06a38']}
-          length={young ? 0.72 : 1}
+          length={young ? 0.66 : 0.95}
         />
       ))}
       {/* ekor */}
@@ -1110,7 +1110,7 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
               position={[-0.3, 0.38 - Math.abs(a) * 0.3, a * 0.62]}
               rotation={[a * 0.75, 0, 0.62 + Math.abs(a) * 0.55]}
               length={1.05 - Math.abs(a) * 0.35}
-              width={0.34}
+              width={0.4}
               color={i % 2 ? '#1f7a63' : '#22364f'}
             />
           ))}
@@ -1163,13 +1163,12 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
             { x: 0.2, y: -0.02, ry: 0.17, rz: 0.15 },
           ]}
         />
-        <Beak position={[0.28, -0.02, 0]} size={young ? 0.085 : 0.105} color="#e8a13a" />
+        <Ball position={[0, 0.01, 0]} scale={[0.23, 0.23, 0.2]} map={feathers} />
+        <Beak position={[0.28, -0.02, 0]} size={young ? 0.09 : 0.12} color="#e8a13a" />
         {[-1, 1].map((side) => (
           <group key={side}>
-            <Eye position={[0.1, 0.07, side * 0.17]} size={young ? 0.055 : 0.044} ring={male ? '#e8dcc8' : undefined} />
-            {!young && (
-              <Ball position={[-0.04, -0.13, side * 0.18]} scale={[0.09, 0.11, 0.035]} color="#f0e6d2" roughness={0.8} />
-            )}
+            <Eye position={[0.1, 0.07, side * 0.17]} size={young ? 0.055 : 0.044}  />
+
           </group>
         ))}
         {!young &&
@@ -1246,7 +1245,7 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
           { x: 0.64, y: 1.02, ry: 0.23, rz: 0.21 },
         ]}
       />
-      {male && <Ball position={[0.44, 0.72, 0]} scale={[0.3, 0.36, 0.36]} color="#7a3b2e" roughness={0.88} />}
+      {male && <Ball position={[0.44, 0.72, 0]} scale={[0.26, 0.32, 0.3]} color="#7a3b2e" roughness={0.88} />}
       {[-1, 1].map((side) => (
         <Wing
           key={side}
@@ -1259,7 +1258,7 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
                 ? ['#9aa3a8', '#2e5f9e', '#4a4238']
                 : ['#c09a68', '#2e5f9e', '#6d4a2a']
           }
-          length={young ? 0.7 : 1.02}
+          length={young ? 0.64 : 0.95}
         />
       ))}
       <group position={[-0.62, 0.78, 0]}>
@@ -1293,8 +1292,8 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
           [0.78, 1.1, 0],
           [0.88, 1.3, 0],
         ]}
-        radiusStart={0.19}
-        radiusEnd={0.16}
+        radiusStart={0.24}
+        radiusEnd={0.19}
         color={male ? '#1f7a4d' : young ? '#f7d154' : '#a97c50'}
         map={male ? undefined : feathers}
       />
@@ -1384,7 +1383,7 @@ export const Goose: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 
           position={[-0.14, 0.8, side * 0.46]}
           side={side}
           colors={young ? ['#e8d98a', '#d9c46a', '#bfa94e'] : ['#f6f3ec', '#e9e2d2', '#cfc4ae']}
-          length={young ? 0.7 : 1.08}
+          length={young ? 0.64 : 0.98}
         />
       ))}
       <group position={[-0.78, 0.82, 0]}>
@@ -1407,8 +1406,8 @@ export const Goose: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 
           [0.86, neckTop - 0.3, 0],
           [0.98, neckTop, 0],
         ]}
-        radiusStart={0.19}
-        radiusEnd={0.115}
+        radiusStart={0.23}
+        radiusEnd={0.145}
         map={feathers}
       />
       <group position={[1.08, neckTop + 0.05, 0]} scale={headScale}>
@@ -1495,10 +1494,10 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
             young
               ? ['#b8b0a4', '#9a9184', '#7d7568']
               : male
-                ? ['#a8b4c6', '#333c4a', '#46536a']
-                : ['#c3ccd8', '#4a5468', '#626d7d']
+                ? ['#a8b4c6', '#7d8aa0', '#46536a']
+                : ['#c3ccd8', '#8d99ae', '#626d7d']
           }
-          length={young ? 0.72 : 1}
+          length={young ? 0.66 : 0.95}
         />
       ))}
       {/* ekor kipas berbulu satuan bergaris ujung */}
@@ -1521,7 +1520,7 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
           [0.62, 1.16, 0],
           [0.72, 1.3, 0],
         ]}
-        radiusStart={male ? 0.21 : 0.18}
+        radiusStart={male ? 0.24 : 0.21}
         radiusEnd={0.15}
         color={male ? '#1f8a6d' : '#7d8aa0'}
         roughness={male ? 0.32 : 0.85}
@@ -1534,7 +1533,7 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
       )}
       <group position={[0.78, 1.38, 0]} scale={headScale}>
         <Loft
-          color={male ? '#4a5a75' : young ? '#b8b0a4' : '#8d99ae'}
+          color={male ? '#5d6b82' : young ? '#b8b0a4' : '#8d99ae'}
           map={male ? undefined : feathers}
           sections={[
             { x: -0.2, y: 0.01, ry: 0.19, rz: 0.17 },
@@ -1542,14 +1541,14 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
             { x: 0.2, y: -0.01, ry: 0.16, rz: 0.15 },
           ]}
         />
-        <Ball position={[0, 0.02, 0]} scale={[0.22, 0.22, 0.2]} color={male ? '#4a5a75' : young ? '#b8b0a4' : '#8d99ae'} map={male ? undefined : feathers} />
+        <Ball position={[0, 0.02, 0]} scale={[0.22, 0.22, 0.2]} color={male ? '#5d6b82' : young ? '#b8b0a4' : '#8d99ae'} map={male ? undefined : feathers} />
         <Beak position={[0.26, -0.03, 0]} size={young ? 0.08 : 0.095} color="#4a4038" />
         <Ball position={[0.19, 0.06, 0]} scale={[0.075, 0.06, 0.075]} color="#f0ebe2" roughness={0.72} />
         {[-1, 1].map((side) => (
           <Eye
             key={side}
             position={[0.1, 0.08, side * 0.16]}
-            size={young ? 0.046 : 0.04}
+            size={young ? 0.042 : 0.036}
             ring={young ? undefined : '#d96f32'}
           />
         ))}
