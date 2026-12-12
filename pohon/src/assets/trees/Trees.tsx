@@ -94,38 +94,79 @@ const Branch: React.FC<{
 type ClusterItem = [number, number, number, number, string];
 
 /**
- * Detail daun: tiap gugusan kanopi bukan bola mulus, melainkan inti gelap
- * yang ditutupi banyak rumpun daun kecil (instanced, jadi tetap ringan).
- * Rumpun daun disusun spiral merata supaya tepinya bergerigi alami tapi rapi,
- * dengan gradasi warna lebih terang di sisi atas dan lebih gelap di bawah.
+ * Detail daun: tiap gugusan kanopi ditutupi ratusan daun satuan berbentuk
+ * daun sungguhan (ujung runcing, melengkung, ada lipatan tengah), bukan
+ * gumpalan bulat. Daun di-instanced jadi tetap ringan, disusun spiral merata
+ * menghadap keluar dan sedikit menjuntai, gradasi terang di atas, gelap di bawah.
  */
+let leafGeometryCache: THREE.BufferGeometry | null = null;
+function leafGeometry(): THREE.BufferGeometry {
+  if (leafGeometryCache) return leafGeometryCache;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -0.5);
+  shape.quadraticCurveTo(0.34, -0.2, 0.16, 0.18);
+  shape.quadraticCurveTo(0.07, 0.38, 0, 0.52);
+  shape.quadraticCurveTo(-0.07, 0.38, -0.16, 0.18);
+  shape.quadraticCurveTo(-0.34, -0.2, 0, -0.5);
+  const geo = new THREE.ShapeGeometry(shape, 7);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    // lengkung memanjang + lipatan V di tulang daun tengah
+    pos.setZ(i, Math.sin((y + 0.5) * Math.PI) * 0.1 - Math.abs(x) * 0.42);
+  }
+  geo.computeVertexNormals();
+  leafGeometryCache = geo;
+  return geo;
+}
+
 const LeafPuffs: React.FC<{ items: ClusterItem[]; squash: V3 }> = ({ items, squash }) => {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const puffs = useMemo(() => {
-    const out: Array<{ pos: V3; scale: V3; rot: V3; color: THREE.Color }> = [];
+  const geometry = useMemo(() => leafGeometry(), []);
+  const leaves = useMemo(() => {
+    const out: Array<{
+      pos: V3;
+      scale: V3;
+      quaternion: THREE.Quaternion;
+      color: THREE.Color;
+    }> = [];
     const golden = Math.PI * (3 - Math.sqrt(5));
+    const up = new THREE.Vector3(0, 1, 0);
     items.forEach(([x, y, z, r, c], ci) => {
       const base = new THREE.Color(c);
-      const count = 38;
+      const count = 84;
       for (let i = 0; i < count; i++) {
         const t = i / (count - 1);
-        const yy = 1 - t * 1.72; // dari atas sampai sedikit di bawah tengah
+        const yy = 1 - t * 1.86;
         const ring = Math.sqrt(Math.max(0, 1 - yy * yy));
         const theta = golden * i + ci * 1.37;
-        const dir: V3 = [Math.cos(theta) * ring, yy, Math.sin(theta) * ring];
-        const wobble = 0.9 + ((i * 37 + ci * 17) % 10) / 50;
+        const dir = new THREE.Vector3(Math.cos(theta) * ring, yy, Math.sin(theta) * ring);
+        const wobble = 0.92 + ((i * 37 + ci * 17) % 10) / 62;
+        const pos: V3 = [
+          x + dir.x * r * squash[0] * 0.9 * wobble,
+          y + dir.y * r * squash[1] * 0.9 * wobble,
+          z + dir.z * r * squash[2] * 0.9 * wobble,
+        ];
+        // ujung daun menghadap keluar dan sedikit menjuntai ke bawah
+        const tip = dir.clone();
+        tip.y -= 0.38;
+        tip.normalize();
+        const quaternion = new THREE.Quaternion().setFromUnitVectors(up, tip);
+        const roll = new THREE.Quaternion().setFromAxisAngle(
+          tip,
+          ((i * 53 + ci * 29) % 100) / 100 * Math.PI * 2,
+        );
+        quaternion.premultiply(roll);
+        const size = 0.85 + ((i * 31 + ci * 13) % 10) / 28;
         out.push({
-          pos: [
-            x + dir[0] * r * squash[0] * 0.88 * wobble,
-            y + dir[1] * r * squash[1] * 0.88 * wobble,
-            z + dir[2] * r * squash[2] * 0.88 * wobble,
-          ],
-          scale: [r * 0.33, r * 0.24, r * 0.3],
-          rot: [dir[2] * 0.7, theta, -dir[0] * 0.7],
+          pos,
+          scale: [r * 0.52 * size, r * 0.66 * size, 1],
+          quaternion,
           color: base.clone().offsetHSL(
-            ((i % 5) - 2) * 0.006,
-            0.04,
-            dir[1] * 0.055 + ((i % 3) - 1) * 0.018,
+            ((i % 7) - 3) * 0.007,
+            0.05,
+            dir.y * 0.06 + ((i % 5) - 2) * 0.02,
           ),
         });
       }
@@ -137,33 +178,37 @@ const LeafPuffs: React.FC<{ items: ClusterItem[]; squash: V3 }> = ({ items, squa
     const mesh = ref.current;
     if (!mesh) return;
     const dummy = new THREE.Object3D();
-    puffs.forEach((puff, i) => {
-      dummy.position.set(...puff.pos);
-      dummy.rotation.set(...puff.rot);
-      dummy.scale.set(...puff.scale);
+    leaves.forEach((leaf, i) => {
+      dummy.position.set(...leaf.pos);
+      dummy.quaternion.copy(leaf.quaternion);
+      dummy.scale.set(...leaf.scale);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
-      mesh.setColorAt(i, puff.color);
+      mesh.setColorAt(i, leaf.color);
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [puffs]);
+  }, [leaves]);
 
   return (
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    <instancedMesh ref={ref} args={[undefined as any, undefined as any, puffs.length]} castShadow receiveShadow>
-      <sphereGeometry args={[1, 10, 8]} />
-      <meshStandardMaterial roughness={0.85} />
+    <instancedMesh
+      ref={ref}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      args={[geometry, undefined as any, leaves.length]}
+      castShadow
+      receiveShadow
+    >
+      <meshStandardMaterial roughness={0.82} side={THREE.DoubleSide} />
     </instancedMesh>
   );
 };
 
 const ClusterCore: React.FC<{ item: ClusterItem; squash: V3 }> = ({ item, squash }) => {
   const [x, y, z, r, c] = item;
-  const dark = useMemo(() => new THREE.Color(c).multiplyScalar(0.72).getStyle(), [c]);
+  const dark = useMemo(() => new THREE.Color(c).multiplyScalar(0.58).getStyle(), [c]);
   return (
     <mesh position={[x, y, z]} scale={squash} castShadow receiveShadow>
-      <sphereGeometry args={[r * 0.88, 16, 12]} />
+      <sphereGeometry args={[r * 0.8, 16, 12]} />
       <meshStandardMaterial color={dark} roughness={0.9} />
     </mesh>
   );
@@ -406,13 +451,13 @@ export const CoconutTree: React.FC<TreeProps> = ({ position, scale = 1, rotation
               </mesh>
             ))}
             {/* anak daun menyirip */}
-            {Array.from({ length: 7 }, (_, k) =>
+            {Array.from({ length: 10 }, (_, k) =>
               [-1, 1].map((side) => (
                 <mesh
                   key={`${k}-${side}`}
-                  position={[0.42 + k * 0.3, 0.44 - k * k * 0.032, side * 0.24]}
+                  position={[0.36 + k * 0.24, 0.46 - k * k * 0.02, side * 0.26]}
                   rotation={[side * 0.5, side * 0.75, -0.35 - k * 0.09]}
-                  scale={[1.15, 0.07, 0.2]}
+                  scale={[1.45, 0.05, 0.13]}
                   castShadow
                 >
                   <sphereGeometry args={[0.3, 10, 7]} />
@@ -477,9 +522,9 @@ export const BananaTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY
                   key={`${vi}-${side}`}
                   from={[vx, 0.3 - vi * 0.11 - (i % 3) * 0.07, 0]}
                   to={[vx + 0.2, 0.24 - vi * 0.11 - (i % 3) * 0.07, side * 0.3]}
-                  radiusFrom={0.013}
-                  radiusTo={0.008}
-                  color="#8fce4e"
+                  radiusFrom={0.021}
+                  radiusTo={0.012}
+                  color="#a8d95e"
                 />
               )),
             )}
@@ -570,14 +615,14 @@ export const BambooTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY
           {/* daun tipis di ruas atas */}
           {[0.5, 0.64, 0.78, 0.92].map((t, li) => (
             <group key={li} position={[0, culm.h * t, 0]}>
-              {Array.from({ length: 7 }, (_, i) => {
-                const a = (i / 7) * Math.PI * 2 + ci * 0.8 + li;
+              {Array.from({ length: 9 }, (_, i) => {
+                const a = (i / 9) * Math.PI * 2 + ci * 0.8 + li;
                 return (
                   <mesh
                     key={i}
                     position={[Math.cos(a) * 0.48, 0.12 - li * 0.05, Math.sin(a) * 0.48]}
                     rotation={[Math.sin(a) * 0.85, -a, -Math.cos(a) * 0.85]}
-                    scale={[1.45, 0.06, 0.2]}
+                    scale={[1.65, 0.05, 0.15]}
                     castShadow
                   >
                     <sphereGeometry args={[0.34, 12, 8]} />
@@ -673,11 +718,11 @@ export const PineTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY =
       {tiers.map((tier, ti) => (
         <group key={ti}>
           <mesh position={[0, tier.y, 0]} castShadow receiveShadow>
-            <coneGeometry args={[tier.r, tier.h, 18]} />
-            <meshStandardMaterial color={tier.c} roughness={0.88} />
+            <coneGeometry args={[tier.r, tier.h, 24]} />
+            <meshStandardMaterial color={tier.c} roughness={0.88} flatShading />
           </mesh>
-          {Array.from({ length: 12 }, (_, i) => {
-            const a = (i / 12) * Math.PI * 2 + ti * 0.45;
+          {Array.from({ length: 16 }, (_, i) => {
+            const a = (i / 16) * Math.PI * 2 + ti * 0.45;
             return (
               <mesh
                 key={i}
@@ -685,7 +730,7 @@ export const PineTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY =
                 rotation={[Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5]}
                 castShadow
               >
-                <coneGeometry args={[tier.r * 0.27, tier.h * 0.58, 9]} />
+                <coneGeometry args={[tier.r * 0.22, tier.h * 0.64, 8]} />
                 <meshStandardMaterial color={i % 2 ? tier.c : '#143d28'} roughness={0.9} />
               </mesh>
             );
