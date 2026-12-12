@@ -726,35 +726,129 @@ export const BananaTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY
   ];
   return (
     <group position={position} scale={scale} rotation={[0, rotationY, 0]}>
-      {/* bonggol di pangkal */}
-      <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.3, 0.44, 0.38, 12]} />
-        <meshStandardMaterial color="#6d9a35" roughness={0.9} />
+      {/* gundukan tanah dan bonggol akar di pangkal */}
+      <mesh position={[0, 0.045, 0]} receiveShadow>
+        <cylinderGeometry args={[0.52, 0.62, 0.09, 16]} />
+        <meshStandardMaterial color="#7a5a3a" roughness={1} />
       </mesh>
-      {/* batang semu: pelepah daun membungkus berlapis, jahitan vertikal terbaca */}
-      <mesh position={[0, 1.02, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.19, 0.27, 1.78, 14]} />
-        <meshStandardMaterial color="#7fae35" roughness={0.85} />
+      <mesh position={[0, 0.16, 0]} scale={[1, 0.62, 1]} castShadow receiveShadow>
+        <sphereGeometry args={[0.38, 16, 12]} />
+        <meshStandardMaterial color="#6d9a35" roughness={0.92} />
       </mesh>
-      {[0, 1, 2, 3, 4].map((i) => {
-        const a = i * 1.26 + 0.4;
+      {Array.from({ length: 7 }, (_, i) => {
+        const a = (i / 7) * Math.PI * 2 + 0.35;
         return (
           <mesh
             key={i}
-            position={[0, 1.04, 0]}
-            rotation={[0, a, 0]}
+            position={[Math.cos(a) * 0.36, 0.09, Math.sin(a) * 0.36]}
+            scale={[1.25, 0.55, 0.8]}
+            rotation={[0, -a, 0]}
             castShadow
-            receiveShadow
           >
-            <cylinderGeometry args={[0.235, 0.31, 1.72, 10, 1, true, 0, 1.85]} />
-            <meshStandardMaterial
-              color={['#8fbc42', '#74a12e', '#9cc653', '#86b83e', '#7fae35'][i]}
-              roughness={0.85}
-              side={THREE.DoubleSide}
-            />
+            <sphereGeometry args={[0.11, 10, 8]} />
+            <meshStandardMaterial color="#7a9a3a" roughness={0.95} />
           </mesh>
         );
       })}
+      {/* inti batang semu, sedikit menggembung di tengah */}
+      <mesh position={[0, 0.62, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.29, 0.36, 0.85, 15]} />
+        <meshStandardMaterial color="#7fae35" roughness={0.88} />
+      </mesh>
+      <mesh position={[0, 1.32, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.225, 0.295, 0.78, 15]} />
+        <meshStandardMaterial color="#86b83e" roughness={0.86} />
+      </mesh>
+      <mesh position={[0, 1.8, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.2, 0.235, 0.34, 15]} />
+        <meshStandardMaterial color="#8fbc42" roughness={0.84} />
+      </mesh>
+      {/* pelepah membungkus berlapis: panel melengkung tumpang tindih,
+          tinggi dan warna beda-beda, jahitan vertikalnya terbaca */}
+      {[
+        { a: 0.3, h: 1.86, r: 0.265, c: '#9cc653' },
+        { a: 1.35, h: 1.62, r: 0.285, c: '#74a12e' },
+        { a: 2.4, h: 1.78, r: 0.272, c: '#a9c94c' },
+        { a: 3.45, h: 1.5, r: 0.3, c: '#86b83e' },
+        { a: 4.5, h: 1.82, r: 0.268, c: '#7fae35' },
+        { a: 5.55, h: 1.58, r: 0.29, c: '#b5cc6b' },
+      ].map((panel, i) => (
+        <group key={i}>
+          <mesh
+            position={[0, 0.18 + panel.h / 2, 0]}
+            rotation={[0, panel.a, 0]}
+            castShadow
+            receiveShadow
+          >
+            <cylinderGeometry
+              args={[panel.r - 0.055, panel.r + 0.045, panel.h, 12, 1, true, 0, 1.72]}
+            />
+            <meshStandardMaterial color={panel.c} roughness={0.86} side={THREE.DoubleSide} />
+          </mesh>
+          {/* tepi pelepah yang menonjol sebagai jahitan vertikal */}
+          <Branch
+            from={[
+              Math.sin(panel.a) * (panel.r + 0.05),
+              0.22,
+              Math.cos(panel.a) * (panel.r + 0.05),
+            ]}
+            to={[
+              Math.sin(panel.a) * (panel.r - 0.045),
+              0.18 + panel.h,
+              Math.cos(panel.a) * (panel.r - 0.045),
+            ]}
+            radiusFrom={0.02}
+            radiusTo={0.014}
+            color="#5d8a2e"
+          />
+        </group>
+      ))}
+      {/* bekas pelepah tua melingkar di batang */}
+      {[
+        { y: 0.58, r: 0.345 },
+        { y: 1.02, r: 0.305 },
+        { y: 1.44, r: 0.268 },
+      ].map((ring, i) => (
+        <mesh key={i} position={[0, ring.y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[ring.r, 0.016, 7, 24]} />
+          <meshStandardMaterial color="#c2d97a" roughness={0.9} />
+        </mesh>
+      ))}
+      {/* pelepah tua kering mengelupas di bagian bawah */}
+      {[
+        { a: 0.9, tilt: 0.5 },
+        { a: 3.9, tilt: 0.42 },
+      ].map((peel, i) => (
+        <mesh
+          key={i}
+          position={[Math.sin(peel.a) * 0.34, 0.42, Math.cos(peel.a) * 0.34]}
+          rotation={[Math.cos(peel.a) * peel.tilt, peel.a, -Math.sin(peel.a) * peel.tilt]}
+          castShadow
+        >
+          <cylinderGeometry args={[0.2, 0.26, 0.62, 9, 1, true, 0, 1.5]} />
+          <meshStandardMaterial color="#b59a5a" roughness={0.96} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      {/* leher mahkota tempat tangkai daun keluar */}
+      <mesh position={[0, 1.96, 0]} scale={[1, 0.72, 1]} castShadow>
+        <sphereGeometry args={[0.24, 15, 12]} />
+        <meshStandardMaterial color="#9cc653" roughness={0.82} />
+      </mesh>
+      {leaves.map((leaf, i) => (
+        <mesh
+          key={i}
+          position={[
+            Math.cos(leaf.angle) * 0.17,
+            i < 4 ? 1.94 : 2.06,
+            -Math.sin(leaf.angle) * 0.17,
+          ]}
+          rotation={[Math.sin(leaf.angle) * 0.7, 0, -Math.cos(leaf.angle) * 0.7]}
+          castShadow
+        >
+          <capsuleGeometry args={[0.055, 0.16, 4, 9]} />
+          <meshStandardMaterial color="#a9c94c" roughness={0.8} />
+        </mesh>
+      ))}
       {/* mahkota daun dua lapis ketinggian */}
       <group position={[0, 1.9, 0]}>
         {leaves.slice(0, 4).map((leaf, i) => (
@@ -815,6 +909,16 @@ export const BananaTree: React.FC<TreeProps> = ({ position, scale = 1, rotationY
             />
           </mesh>
         ))}
+        {[0.45, 0.85].map((y, i) => (
+          <mesh key={i} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.225 - i * 0.025, 0.018, 7, 18]} />
+            <meshStandardMaterial color="#c2d97a" roughness={0.9} />
+          </mesh>
+        ))}
+        <mesh position={[0, 1.28, 0]} scale={[1, 0.72, 1]} castShadow>
+          <sphereGeometry args={[0.2, 13, 10]} />
+          <meshStandardMaterial color="#9cc653" roughness={0.82} />
+        </mesh>
         <group position={[0, 1.26, 0]}>
           <BananaLeaf angle={0.4} pitch={0.55} roll={0.08} color="#69c24a" length={0.92} />
           <BananaLeaf angle={2.2} pitch={0.28} roll={-0.12} color="#55bb3a" length={1.0} />
