@@ -4,9 +4,9 @@ import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { ANIMAL_CATALOG, AnimalVariant } from './assets/animals';
 
 const VARIANTS: Array<{ variant: AnimalVariant; label: string; x: number; z: number }> = [
-  { variant: 'jantan', label: 'Jantan', x: -1.6, z: 0.2 },
+  { variant: 'jantan', label: 'Jantan', x: -1.9, z: 0.15 },
   { variant: 'betina', label: 'Betina', x: 0, z: -0.35 },
-  { variant: 'anakan', label: 'Anakan', x: 1.55, z: 0.4 },
+  { variant: 'anakan', label: 'Anakan', x: 1.85, z: 0.4 },
 ];
 
 const AnimalCard: React.FC<{
@@ -17,7 +17,7 @@ const AnimalCard: React.FC<{
   return (
     <section className="card">
       <div className="stage">
-        <Canvas shadows dpr={[1, 2]} camera={{ position: [3.7, 2.8, 6.1], fov: 38 }}>
+        <Canvas shadows dpr={[1, 2]} camera={{ position: [4.2, 3.1, 6.9], fov: 38 }}>
           <color attach="background" args={['#e9f4e4']} />
           <fog attach="fog" args={['#e9f4e4', 16, 30]} />
           <hemisphereLight args={['#ffffff', '#8fae7a', 1.05]} />
