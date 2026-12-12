@@ -1062,6 +1062,64 @@ const Wing: React.FC<{
   </group>
 );
 
+
+/** Badan unggas loft cincin superelips bernoise, teknik prosedural ala Lanternfall. */
+const BirdBody: React.FC<{
+  position: V3;
+  rotationZ: number;
+  length: number;
+  height: number;
+  width: number;
+  map?: THREE.Texture;
+  color?: string;
+}> = ({ position, rotationZ, length, height, width, map, color }) => {
+  const geometry = useMemo(() => {
+    const rings = 26;
+    const seg = 30;
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const col: number[] = [];
+    const idx: number[] = [];
+    const spow = (v: number, e: number) => (v < 0 ? -Math.pow(-v, e) : Math.pow(v, e));
+    for (let j = 0; j <= rings; j++) {
+      const t = j / rings;
+      const cx = (t - 0.5) * length;
+      const cy = Math.sin(t * Math.PI) * 0.06 + (t - 0.5) * 0.1;
+      const profile = Math.pow(Math.sin(Math.PI * (0.08 + 0.84 * t)), 0.62);
+      const taper = 1 - Math.max(0, t - 0.72) * 0.9;
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * Math.PI * 2;
+        const noise = 1 + 0.028 * Math.sin(a * 5 + t * 17) + 0.02 * Math.sin(a * 9 - t * 23);
+        const y = spow(Math.sin(a), 0.95) * height * profile * taper * noise;
+        const z = spow(Math.cos(a), 0.95) * width * profile * noise;
+        pos.push(cx, cy + y, z);
+        uv.push(i / seg * 2, t * 2);
+        const shade = y > 0 ? 0.84 : 1.1;
+        col.push(shade, shade, shade);
+      }
+    }
+    for (let j = 0; j < rings; j++) {
+      for (let i = 0; i < seg; i++) {
+        const a = j * (seg + 1) + i;
+        const b = a + seg + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }, [length, height, width]);
+  return (
+    <mesh position={position} rotation={[0, 0, rotationZ]} geometry={geometry} castShadow receiveShadow>
+      <meshStandardMaterial map={map} color={color ?? '#ffffff'} vertexColors roughness={0.92} />
+    </mesh>
+  );
+};
+
 /* ------------------------------------------------------------------ */
 /* 4. Ayam — jantan berjengger berekor panjang, induk, anak ayam        */
 /* ------------------------------------------------------------------ */
@@ -1081,21 +1139,11 @@ export const Chicken: React.FC<AnimalProps> = ({ position, scale = 1, rotationY 
   const headScale = young ? 1.38 : 1;
   return (
     <group position={position} scale={scale * variantScale(variant)} rotation={[0, rotationY, 0]}>
-      <Loft
-        map={feathers}
-        sections={[
-          { x: -0.58, y: 0.82, ry: 0.2, rz: 0.19 },
-          { x: -0.4, y: 0.7, ry: 0.42, rz: 0.37 },
-          { x: -0.04, y: 0.64, ry: 0.49, rz: 0.42 },
-          { x: 0.28, y: 0.74, ry: 0.45, rz: 0.39 },
-          { x: 0.5, y: 0.94, ry: 0.36, rz: 0.31 },
-          { x: 0.62, y: 1.12, ry: 0.23, rz: 0.21 },
-        ]}
-      />
+      <BirdBody position={[0, 0.78, 0]} rotationZ={0.34} length={1.4} height={0.47} width={0.44} map={feathers} />
       {[-1, 1].map((side) => (
         <Wing
           key={side}
-          position={[-0.02, 0.8, side * 0.4]}
+          position={[-0.02, 0.82, side * 0.44]}
           side={side}
           colors={young ? ['#f7d154', '#eebd3a', '#d9a91f'] : male ? ['#d96f32', '#b5502a', '#7a2f1d'] : ['#dbab72', '#c98d54', '#a06a38']}
           length={young ? 0.66 : 0.95}
@@ -1234,17 +1282,7 @@ export const Duck: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 0
   const headScale = young ? 1.38 : 1;
   return (
     <group position={position} scale={scale * variantScale(variant)} rotation={[0, rotationY, 0]}>
-      <Loft
-        map={feathers}
-        sections={[
-          { x: -0.66, y: 0.72, ry: 0.18, rz: 0.18 },
-          { x: -0.46, y: 0.62, ry: 0.39, rz: 0.38 },
-          { x: -0.08, y: 0.58, ry: 0.46, rz: 0.43 },
-          { x: 0.28, y: 0.68, ry: 0.44, rz: 0.4 },
-          { x: 0.52, y: 0.86, ry: 0.36, rz: 0.32 },
-          { x: 0.64, y: 1.02, ry: 0.23, rz: 0.21 },
-        ]}
-      />
+      <BirdBody position={[-0.02, 0.66, 0]} rotationZ={0.24} length={1.5} height={0.44} width={0.45} map={feathers} />
       {male && <Ball position={[0.44, 0.72, 0]} scale={[0.26, 0.32, 0.3]} color="#7a3b2e" roughness={0.88} />}
       {[-1, 1].map((side) => (
         <Wing
@@ -1366,21 +1404,11 @@ export const Goose: React.FC<AnimalProps> = ({ position, scale = 1, rotationY = 
   const neckTop = male ? 1.88 : 1.74;
   return (
     <group position={position} scale={scale * variantScale(variant)} rotation={[0, rotationY, 0]}>
-      <Loft
-        map={feathers}
-        sections={[
-          { x: -0.82, y: 0.76, ry: 0.2, rz: 0.2 },
-          { x: -0.58, y: 0.66, ry: 0.42, rz: 0.42 },
-          { x: -0.12, y: 0.62, ry: 0.49, rz: 0.47 },
-          { x: 0.34, y: 0.72, ry: 0.47, rz: 0.44 },
-          { x: 0.62, y: 0.88, ry: 0.37, rz: 0.35 },
-          { x: 0.76, y: 1.04, ry: 0.24, rz: 0.23 },
-        ]}
-      />
+      <BirdBody position={[-0.05, 0.72, 0]} rotationZ={0.26} length={1.6} height={0.47} width={0.48} map={feathers} />
       {[-1, 1].map((side) => (
         <Wing
           key={side}
-          position={[-0.14, 0.8, side * 0.46]}
+          position={[-0.14, 0.82, side * 0.48]}
           side={side}
           colors={young ? ['#e8d98a', '#d9c46a', '#bfa94e'] : ['#f6f3ec', '#e9e2d2', '#cfc4ae']}
           length={young ? 0.64 : 0.98}
@@ -1474,21 +1502,11 @@ export const Pigeon: React.FC<AnimalProps> = ({ position, scale = 1, rotationY =
   const headScale = young ? 1.32 : 1;
   return (
     <group position={position} scale={scale * variantScale(variant)} rotation={[0, rotationY, 0]}>
-      <Loft
-        map={feathers}
-        sections={[
-          { x: -0.6, y: 0.56, ry: 0.18, rz: 0.18 },
-          { x: -0.42, y: 0.54, ry: 0.4, rz: 0.36 },
-          { x: -0.06, y: 0.58, ry: 0.48, rz: 0.42 },
-          { x: 0.28, y: 0.74, ry: 0.46, rz: 0.39 },
-          { x: 0.52, y: 0.96, ry: 0.36, rz: 0.31 },
-          { x: 0.64, y: 1.12, ry: 0.23, rz: 0.21 },
-        ]}
-      />
+      <BirdBody position={[0, 0.72, 0]} rotationZ={0.44} length={1.34} height={0.46} width={0.44} map={feathers} />
       {[-1, 1].map((side) => (
         <Wing
           key={side}
-          position={[-0.08, 0.74, side * 0.39]}
+          position={[-0.08, 0.76, side * 0.44]}
           side={side}
           colors={
             young
